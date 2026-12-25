@@ -52,8 +52,8 @@ def main() -> None:
     # Inspect only Parquet data files.
     # Ignore Hugging Face internal cache files.
     files = sorted(
-        p for p in raw.rglob("*.parquet")
-        if p.is_file() and ".cache" not in p.parts
+    p for p in raw.rglob("*.parquet")
+    if ".cache" not in p.parts
     )
 
     if not files:

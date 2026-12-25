@@ -2,3 +2,5 @@
 - D-001 SQLite + FTS5 + NumPy instead of Postgres/pgvector for MVP. Reason: no Docker/Postgres installed, no measurable benefit at this scale. Revisit Phase 4.
 - D-002 Never commit or publish SEBI text. Release IDs, labels, own questions, code, fetch script. Email SEBI for permission. Revisit before any public demo.
 - D-003 Subject area: Research Analysts, provisional until the edge count in Step 3.
+- D-004 Phase 0 pass criteria (written before the edge audit). In the chosen subject area: (a) at least 5 lineages (>=3 circulars, >=2 distinct issue dates) that survive hand-checking; (b) at least 30 held-out candidate sources (recent, >=1 usable edge); (c) hand-verify 50 edges against sebi.gov.in. Edge error rate <=10%: use pipeline edges as a starting point. 10-25%: every edge we evaluate on must be hand-corrected. >25%: NO-GO on reusing pipeline edges; reconsider the project or the Sentinel fallback.
+- D-005 Effective dates are extracted from circular text by us (dataset has them for 5 of 728). Each carries a source tag: explicit / immediate / assumed_issue. Questions inside an uncertain window get an abstain.
