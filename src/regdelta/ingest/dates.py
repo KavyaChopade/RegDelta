@@ -9,17 +9,21 @@ _MON3 = {m: i for i, m in enumerate(
 _MONTH = (r"january|february|march|april|may|june|july|august|september|october|november|december|"
           r"sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec")
 _YEAR = r"((?:19|20)\d{2})"
-_MDY = re.compile(rf"\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+{_YEAR}\b", re.I)
-_DMY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+{_YEAR}\b", re.I)
-_ISSUED = re.compile(r"issued\s+on\s*:?\s*(.{0,40})", re.I | re.S)
-_UPDATED = re.compile(r"(?:last\s+updated|updated)\s+(?:on|as\s+on|up\s*to|upto)\s*:?\s*(.{0,40})", re.I | re.S)
-_CUTOFF = re.compile(r"issued\s+(?:till|until|up\s*to|upto)\s+(.{0,40})", re.I | re.S)
+_SEP = r"(?:,\s*|\s+)"  # ', ' or ',' or whitespace between day and year ("June 23,2023" occurs)
+_MDY = re.compile(rf"\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?{_SEP}{_YEAR}\b", re.I)
+_DMY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?{_SEP}{_YEAR}\b", re.I)
+# Every "label ... (?=(.{0,N}))" pattern uses a zero-width lookahead so that consecutive labels
+# are not swallowed by the previous match (finditer matches never overlap).
+_ISSUED = re.compile(r"issued\s+on\s*:\s*(?=(.{0,40}))", re.I | re.S)  # colon required: body text also says "issued on"
+_UPDATED = re.compile(
+    r"(?:last\s+updated|updated)\s+(?:on|as\s+on|up\s*to|upto)\s*:?\s*(?=(.{0,40}))", re.I | re.S)
+_CUTOFF = re.compile(r"issued\s+(?:till|until|up\s*to|upto)\s+(?=(.{0,40}))", re.I | re.S)
 _DATED = re.compile(r"\bdated\s*:?\s*(?=(.{0,32}))", re.I | re.S)
 _URL_MONTH = re.compile(r"/([a-z]{3})-((?:19|20)\d{2})/")
 
 
 def parse_date(text: str, max_start: int | None = None) -> date | None:
-    """Earliest date in text ('July 11, 2023' or '11 July 2023'); None if absent or too far in."""
+    """Earliest date in text ('July 11, 2023', '30 January 2026', 'June 23,2023'); None if absent."""
     best = None
     for rx, order in ((_MDY, "mdy"), (_DMY, "dmy")):
         m = rx.search(text)
@@ -37,7 +41,7 @@ def parse_date(text: str, max_start: int | None = None) -> date | None:
 
 
 def extract_header_dates(text: str, short: int = 500, long: int = 4000) -> dict[str, date | None]:
-    """Read 'Issued on', 'Last updated on' (first `short` chars) and consolidation cutoff (first `long`)."""
+    """Read 'Issued on:', 'Last updated on' (first `short` chars) and the consolidation cutoff (first `long`)."""
     head, body = text[:short], text[:long]
     m = _ISSUED.search(head)
     issued = parse_date(m.group(1), 3) if m else None

@@ -11,12 +11,27 @@ def test_parse_date_formats():
     assert parse_date("no date here") is None
 
 
+def test_parse_date_no_space_after_comma():
+    assert parse_date("June 23,2023") == date(2023, 6, 23)
+    assert parse_date("8 March,2022") == date(2022, 3, 8)
+
+
 def test_header_dates_synthetic():
     t = ("MASTER CIRCULAR\nHO/00/2026 Issued on: July 11, 2023\nLast updated on: January 30, 2026\n"
          "consolidating all relevant circulars issued till June 30, 2023. "
          "updated to include all relevant circulars that were issued till December 30, 2025.")
     h = extract_header_dates(t)
     assert h == {"issued_on": date(2023, 7, 11), "last_updated": date(2026, 1, 30), "cutoff": date(2025, 12, 30)}
+
+
+def test_issued_on_in_body_text_is_not_a_header():
+    t = "MASTER CIRCULAR\nThe earlier circular was issued on October 6, 2023 and is rescinded."
+    assert extract_header_dates(t)["issued_on"] is None
+
+
+def test_adjacent_labels_are_not_swallowed():
+    t = "issued till May 1, 2020 and issued till June 2, 2021"
+    assert extract_header_dates(t)["cutoff"] == date(2021, 6, 2)
 
 
 def test_header_missing():
